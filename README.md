@@ -39,6 +39,21 @@ Hasilnya indikasi, bukan simulasi persis WrapLayer Roblox. Cek akhir tetap di Ro
 > ⚠️ GitHub Pages gratis hanya untuk repo **publik**. Artinya file FBX di `input/` dan model GLB di `site/data/` bisa diunduh siapa pun.
 > Kalau mau aman, pakai repo private + GitHub Pro (Pages untuk repo private), atau jalankan lokal saja (lihat bawah).
 
+## PIN dashboard
+
+Data dashboard (`site/data/*/*.enc`: laporan + model 3D) dienkripsi. Browser hanya bisa membukanya setelah PIN benar dimasukkan.
+PIN **tidak** disimpan di GitHub: Actions hanya memegang kunci publik (`site/data/lock.json`) untuk mengunci hasil,
+sedangkan kunci pembukanya ada di file yang sama tapi terenkripsi dengan PIN (PBKDF2 600.000 iterasi + AES-GCM).
+
+Ganti PIN (di komputer sendiri, lalu push):
+```bash
+pip install cryptography
+python analyzer/vault.py set-pin
+```
+Setelah itu jalankan Actions → Run workflow → centang "Nilai ulang semua baju", karena hasil lama terkunci dengan PIN lama.
+
+> Catatan: file FBX di `input/` tetap terbuka di repo publik. PIN hanya melindungi isi dashboard.
+
 ## Pemakaian harian
 
 - Upload FBX baru ke folder `input/` (tombol **＋ Upload FBX** di dashboard langsung membuka halaman upload GitHub). Hanya file baru atau yang berubah yang dinilai ulang.

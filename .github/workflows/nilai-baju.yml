@@ -10,6 +10,7 @@ on:
       - "bodies/**"
       - "site/index.html"
       - ".github/workflows/nilai-baju.yml"
+      - "requirements.txt"
   workflow_dispatch:
     inputs:
       ulang_semua:
