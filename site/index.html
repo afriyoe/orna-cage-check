@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORNA Cage Check — Penilaian Layered Clothing</title>
+<meta name="claude:search" content="Dashboard penilaian kerapihan cage dan rig baju 3D layered clothing Roblox dari file FBX. Menampilkan skor per baju, daftar cek dengan saran perbaikan, dan viewer 3D yang menganimasikan badan uji dengan baju. Pengguna bisa menggerakkan bone sendiri, melihat weight per bone, mengecek cage, dan mode tembus pandang yang mewarnai area tembus makin merah makin dalam.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a; --text:#e8eaf0; --mute:#8b93a7;
+  --accent:#b98cff; --accent2:#ff8cc6; --pass:#3ecf8e; --warn:#f5b84a; --fail:#ff5d6c; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}
+a{color:inherit}
+header{display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(15,17,21,.92);backdrop-filter:blur(8px);z-index:5}
+.logo{font:700 20px "Space Grotesk";letter-spacing:.5px}
+.logo span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+header .sub{color:var(--mute);font-size:13px}
+header .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:7px 12px;border-radius:10px;cursor:pointer;font:500 13px Inter;text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:linear-gradient(90deg,#8b5cf6,#d946ef);border:0}
+.btn.on{background:#2d2148;border-color:var(--accent);color:#fff}
+.btn.sm{padding:4px 9px;font-size:12px;border-radius:8px}
+main{padding:22px 28px;max-width:1560px;margin:0 auto}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.stat .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+.stat .v{font:700 28px "Space Grotesk";margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;cursor:pointer;transition:.15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h3{margin:0;font:600 16px "Space Grotesk";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grade{font:700 15px "Space Grotesk";width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.gA{background:#173d2c;color:var(--pass)}.gB{background:#1f3a2a;color:#9be28a}.gC{background:#3d3317;color:var(--warn)}.gD{background:#40231c;color:#ff9a62}.gE{background:#40191f;color:var(--fail)}
+.score-big{font:700 34px "Space Grotesk";margin:8px 0 4px}
+.score-big small{font-size:14px;color:var(--mute);font-weight:500}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:78px 1fr 34px;gap:8px;align-items:center;font-size:12px;color:var(--mute)}
+.track{height:6px;border-radius:6px;background:var(--panel2);overflow:hidden}
+.fill{height:100%;border-radius:6px}
+.fatal{margin-top:10px;font-size:12px;color:var(--fail)}
+.muted{color:var(--mute)}
+#detail{display:none}
+.dhead{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.dhead h2{margin:0;font:700 24px "Space Grotesk"}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.panel h4{margin:0 0 10px;font:600 14px "Space Grotesk";letter-spacing:.3px;color:#cfd3de}
+#viewer{position:relative;height:600px;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#232838,#11131a)}
+#viewer canvas{display:block}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.vbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tog{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:5px 10px;border-radius:999px;cursor:pointer;font-size:12px;user-select:none;background:var(--panel2)}
+.tog input{accent-color:var(--accent);margin:0}
+.timeline{display:flex;align-items:center;gap:10px;margin-top:10px}
+.timeline input[type=range]{flex:1;accent-color:var(--accent)}
+.posename{position:absolute;left:14px;top:12px;font:600 14px "Space Grotesk";background:rgba(0,0,0,.5);padding:6px 10px;border-radius:8px;pointer-events:none}
+.vinfo{position:absolute;left:14px;bottom:12px;font-size:12px;background:rgba(0,0,0,.55);padding:8px 10px;border-radius:8px;max-width:60%;pointer-events:none;display:none}
+.legend{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.55);padding:8px 10px;border-radius:8px;font-size:11px;display:none;pointer-events:none;min-width:170px}
+.legend .g{height:9px;border-radius:4px;margin:4px 0}
+.legend .row{display:flex;justify-content:space-between;gap:8px}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.ring{display:flex;align-items:center;gap:18px}
+.ring svg{flex:none}
+.cats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.cat{background:var(--panel2);border-radius:10px;padding:10px 12px}
+.cat .n{font-size:12px;color:var(--mute)}.cat .s{font:700 20px "Space Grotesk"}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:12px}
+.chip{font:600 11px Inter;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pass{background:#143326;color:var(--pass)}.warn{background:#3a2e14;color:var(--warn)}.fail{background:#3d171d;color:var(--fail)}
+.hint{color:var(--mute);font-size:12px;margin-top:3px}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px}
+.poses tr{cursor:pointer}.poses tr:hover td{background:var(--panel2)}
+.poses tr.active td{background:#2a2140}
+.minibar{height:6px;border-radius:4px;background:var(--panel2);width:80px;overflow:hidden;display:inline-block;vertical-align:middle}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--mute);border:1px solid transparent}
+.tab.on{background:var(--panel2);color:var(--text);border-color:var(--line)}
+.empty{padding:50px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:var(--radius)}
+.how{margin-top:26px}.how ol{margin:6px 0 0 18px;padding:0;color:#cfd3de}.how li{margin:4px 0}
+code{background:var(--panel2);padding:1px 6px;border-radius:6px;font-family:"JetBrains Mono",monospace;font-size:12px}
+/* rig panel */
+#rigPanel{display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.rigwrap{display:grid;grid-template-columns:230px 1fr;gap:16px}
+.bones{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start}
+.bone{font-size:12px;padding:5px 8px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--text)}
+.bone.on{border-color:var(--accent);background:#2d2148}
+.bone.moved::after{content:" •";color:var(--accent2)}
+.bone.full{grid-column:1/3}
+.sl{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;margin:8px 0;font-size:13px}
+.sl input{accent-color:var(--accent)}
+.sl .val{font-family:"JetBrains Mono",monospace;font-size:12px;text-align:right}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#pin{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:radial-gradient(ellipse at 50% 20%,#241c3a,#0f1115 70%)}
+#pin .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 30px;width:min(360px,92vw);text-align:center}
+#pin h3{margin:6px 0 4px;font:700 22px "Space Grotesk"}
+#pin input{width:100%;margin:16px 0 10px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:600 22px "JetBrains Mono",monospace;text-align:center;letter-spacing:8px}
+#pin input:focus{outline:2px solid var(--accent)}
+#pin .err{color:var(--fail);font-size:13px;min-height:18px}
+#pin button{width:100%;justify-content:center;padding:11px}
+@media (max-width:1100px){.layout{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr)}#viewer{height:460px}.rigwrap{grid-template-columns:1fr}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/build/index.module.js"
+}}
+</script>
+</head>
+<body>
+<header>
+  <div class="logo"><span>ORNA</span> Cage Check</div>
+  <div class="sub">Penilaian otomatis caging &amp; rigging Roblox Layered Clothing</div>
+  <div class="sp"></div>
+  <a class="btn" id="backBtn" href="#" style="display:none">← Semua baju</a>
+  <button class="btn" id="lockBtn" style="display:none">🔒 Kunci</button>
+  <a class="btn primary" id="uploadBtn" target="_blank" rel="noopener">＋ Upload FBX</a>
+</header>
+<div id="pin"><form class="box" id="pinForm">
+  <div class="logo"><span>ORNA</span> Cage Check</div>
+  <h3>Masukkan PIN</h3>
+  <div class="muted" style="font-size:13px">Data dashboard terenkripsi. PIN membuka laporan &amp; model 3D di browser ini saja.</div>
+  <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN">
+  <div class="err" id="pinErr"></div>
+  <button class="btn primary" type="submit" id="pinBtn">Buka dashboard</button>
+</form></div>
+<main>
+  <section id="list">
+    <div class="summary" id="summary"></div>
+    <div class="grid" id="cards"></div>
+    <div class="panel how">
+      <h4>Cara pakai</h4>
+      <ol>
+        <li>Klik <b>Upload FBX</b> → taruh file <code>.fbx</code> baju di folder <code>input/</code> → Commit.</li>
+        <li>GitHub Actions otomatis menilai (±1–2 menit per baju) lalu memperbarui halaman ini.</li>
+        <li>Buka kartu baju → lihat skor, saran perbaikan, tes gerak otomatis, lalu gerakkan rig sendiri, cek weight, cek cage, dan mode tembus pandang.</li>
+      </ol>
+      <p class="muted" style="margin:10px 0 0">Badan uji = InnerCage template Roblox (bentuk badan standar layered clothing) yang di-rig ke armature baju kamu. Hasilnya indikasi, bukan simulasi persis WrapLayer Roblox — tetap cek akhir di Roblox Studio.</p>
+    </div>
+  </section>
+
+  <section id="detail">
+    <div class="dhead">
+      <span class="grade" id="dGrade"></span>
+      <h2 id="dName"></h2>
+      <span class="muted" id="dMeta"></span>
+    </div>
+    <div class="layout">
+      <div>
+        <div class="panel">
+          <div class="modes" id="modes">
+            <button class="btn sm on" data-mode="texture">🎨 Tekstur</button>
+            <button class="btn sm" data-mode="depth">🔴 Kedalaman tembus</button>
+            <button class="btn sm" data-mode="heat">🔥 Heatmap tes otomatis</button>
+            <button class="btn sm" data-mode="weight">⚖️ Cek weight</button>
+            <button class="btn sm" data-mode="cage">🧩 Cek cage</button>
+            <span style="flex:1"></span>
+            <button class="btn sm" id="xrayBtn">👁 Tembus pandang (X-ray)</button>
+            <button class="btn sm" id="rigBtn">🦴 Gerakkan rig sendiri</button>
+          </div>
+          <div id="viewer"><div class="loading" id="vLoading">Memuat model 3D…</div><div class="posename" id="poseName"></div>
+            <div class="vinfo" id="vinfo"></div><div class="legend" id="legend"></div></div>
+          <div class="timeline" id="timelineBar">
+            <button class="btn" id="playBtn">⏸</button>
+            <input type="range" id="scrub" min="0" max="1000" value="0">
+            <select class="btn" id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+          </div>
+          <div class="vbar">
+            <label class="tog"><input type="checkbox" id="tCloth" checked>Baju</label>
+            <label class="tog"><input type="checkbox" id="tBody" checked>Badan uji</label>
+            <label class="tog"><input type="checkbox" id="tWire">Wireframe</label>
+            <label class="tog"><input type="checkbox" id="tInner">InnerCage</label>
+            <label class="tog"><input type="checkbox" id="tOuter">OuterCage</label>
+          </div>
+          <div id="rigPanel">
+            <div class="rigwrap">
+              <div>
+                <div class="muted" style="font-size:12px;margin-bottom:6px">Pilih bone (atau klik bagian badan/baju di viewer):</div>
+                <div class="bones" id="boneList"></div>
+                <div class="presets">
+                  <button class="btn sm" id="resetBone">Reset bone ini</button>
+                  <button class="btn sm" id="resetAll">Reset semua</button>
+                </div>
+              </div>
+              <div>
+                <div style="font:600 15px 'Space Grotesk'" id="boneTitle">—</div>
+                <div class="hint">Geser slider, atau putar langsung pakai gizmo bola di viewer. Warna Kedalaman tembus / X-ray ikut dihitung ulang saat kamu menggerakkan.</div>
+                <div id="sliders"></div>
+                <div class="muted" style="font-size:12px;margin-top:12px">Pose cepat (titik awal, lalu atur sendiri):</div>
+                <div class="presets" id="quickPoses"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:18px">
+          <h4>Tes gerak otomatis per pose <span class="muted" style="font-weight:400">— klik baris untuk lompat ke pose</span></h4>
+          <table class="poses"><thead><tr><th>Pose</th><th>Skor</th><th>Badan tembus</th><th>Baju masuk badan</th><th>Ketarik</th><th>Tarikan maks</th></tr></thead><tbody id="poseRows"></tbody></table>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="ring" id="ring"></div>
+          <div class="cats" id="cats"></div>
+        </div>
+        <div class="panel" style="margin-top:18px">
+          <div class="tabs" id="tabs"></div>
+          <table><thead><tr><th style="width:52%">Cek</th><th>Nilai</th><th>Status</th></tr></thead><tbody id="checkRows"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshBVH } from 'three-mesh-bvh';
+
+const $ = id => document.getElementById(id);
+const COLORS = { pass: '#3ecf8e', warn: '#f5b84a', fail: '#ff5d6c' };
+const CAT_ORDER = ['struktur', 'cage', 'rig', 'gerak'];
+const CAT_SHORT = { struktur: 'Struktur', cage: 'Cage', rig: 'Rig', gerak: 'Gerak' };
+const scoreColor = s => s >= 85 ? COLORS.pass : s >= 60 ? COLORS.warn : COLORS.fail;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const BONES = [
+  ['LowerTorso', 'Pinggul / bokong'], ['UpperTorso', 'Badan atas'], ['Head', 'Leher & kepala'],
+  ['LeftUpperArm', 'Lengan atas L'], ['RightUpperArm', 'Lengan atas R'],
+  ['LeftLowerArm', 'Siku / lengan bawah L'], ['RightLowerArm', 'Siku / lengan bawah R'],
+  ['LeftHand', 'Tangan L'], ['RightHand', 'Tangan R'],
+  ['LeftUpperLeg', 'Paha L'], ['RightUpperLeg', 'Paha R'],
+  ['LeftLowerLeg', 'Lutut / betis L'], ['RightLowerLeg', 'Lutut / betis R'],
+  ['LeftFoot', 'Kaki L'], ['RightFoot', 'Kaki R'],
+];
+const BONE_LABEL = Object.fromEntries(BONES);
+
+(function () {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  const repo = location.pathname.split('/').filter(Boolean)[0];
+  $('uploadBtn').href = m && repo ? `https://github.com/${m[1]}/${repo}/upload/main/input` : 'https://github.com';
+})();
+
+// ================================================================ list
+let INDEX = null, LOCKED = false, PRIV = null, CUR_ID = null;
+const ub64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { return null; } };
+async function unlock(pin) {
+  const L = await (await fetch('data/lock.json?' + Date.now())).json();
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: ub64(L.salt), iterations: L.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pk8 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(L.iv) }, k, ub64(L.priv)); // gagal = PIN salah
+  PRIV = await crypto.subtle.importKey('pkcs8', pk8, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+}
+async function decBuf(url) {
+  const r = await fetch(url + '?' + Date.now()); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const u = new Uint8Array(await r.arrayBuffer());
+  if (String.fromCharCode(...u.slice(0, 5)) !== 'ORNA1') throw new Error('format file salah');
+  const n = (u[5] << 8) | u[6];
+  const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, PRIV, u.slice(7, 7 + n));
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(7 + n, 19 + n) }, key, u.slice(19 + n));
+}
+const decJSON = async url => JSON.parse(new TextDecoder().decode(await decBuf(url)));
+function showPin(msg = '') {
+  $('pin').style.display = 'grid'; $('pinErr').textContent = msg; $('pinInput').value = ''; setTimeout(() => $('pinInput').focus(), 50);
+}
+$('pinForm').onsubmit = async e => {
+  e.preventDefault();
+  const pin = $('pinInput').value.trim(); if (!pin) return;
+  $('pinBtn').textContent = 'Membuka…'; $('pinBtn').disabled = true;
+  try { await unlock(pin); ss('orna_pin', pin); $('pin').style.display = 'none'; loadIndex(); }
+  catch { $('pinErr').textContent = 'PIN salah, coba lagi.'; $('pinInput').select(); }
+  $('pinBtn').textContent = 'Buka dashboard'; $('pinBtn').disabled = false;
+};
+$('lockBtn').onclick = () => { ss('orna_pin', null); PRIV = null; location.hash = ''; stopViewer(); showPin(); };
+async function loadIndex() {
+  let cache = null;
+  try { const r = await fetch('data/cache.json?' + Date.now()); if (r.ok) cache = await r.json(); } catch { }
+  if (cache && cache.locked) {
+    LOCKED = true; $('lockBtn').style.display = '';
+    if (!PRIV && ss('orna_pin')) { try { await unlock(ss('orna_pin')); } catch { ss('orna_pin', null); } }
+    if (!PRIV) { showPin(); return; }
+    const items = await Promise.all(Object.keys(cache.items || {}).map(id => decJSON(`data/${id}/summary.enc`).catch(() => null)));
+    INDEX = { items: items.filter(Boolean) };
+  } else {
+    try { INDEX = await (await fetch('data/index.json?' + Date.now())).json(); } catch { INDEX = { items: [] }; }
+    INDEX.items.forEach(it => it.id = it.id || it.name);
+  }
+  renderList(); route();
+}
+function renderList() {
+  const items = INDEX.items;
+  const avg = items.length ? items.reduce((a, b) => a + b.score, 0) / items.length : 0;
+  $('summary').innerHTML = [['Baju dinilai', items.length], ['Rata-rata skor', avg.toFixed(1)],
+    ['Siap upload (≥80)', items.filter(i => i.score >= 80 && !(i.fatal || []).length).length],
+    ['Perlu perbaikan', items.filter(i => i.score < 65 || (i.fatal || []).length).length]]
+    .map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  if (!items.length) { $('cards').innerHTML = '<div class="empty">Belum ada baju. Upload FBX ke folder <code>input/</code>.</div>'; return; }
+  $('cards').innerHTML = items.slice().sort((a, b) => b.score - a.score).map(it => `
+    <div class="card" data-n="${esc(it.id)}">
+      <div class="top"><h3>${esc(it.name)}</h3><span class="grade g${it.grade}">${it.grade}</span></div>
+      <div class="score-big">${it.score}<small> / 100</small></div>
+      <div class="bars">${CAT_ORDER.map(k => `<div class="bar"><span>${CAT_SHORT[k]}</span><div class="track"><div class="fill" style="width:${it.categories[k] ?? 0}%;background:${scoreColor(it.categories[k] ?? 0)}"></div></div><span>${Math.round(it.categories[k] ?? 0)}</span></div>`).join('')}</div>
+      ${(it.fatal || []).length ? `<div class="fatal">⚠ Akan ditolak Roblox: ${it.fatal.map(esc).join(', ')}</div>` : ''}
+      <div class="muted" style="font-size:12px;margin-top:8px">${it.tris} tris · ${new Date(it.analyzed_at).toLocaleString('id-ID')}</div>
+    </div>`).join('');
+  document.querySelectorAll('.card').forEach(c => c.onclick = () => location.hash = encodeURIComponent(c.dataset.n));
+}
+window.addEventListener('hashchange', route);
+function route() {
+  if (LOCKED && !PRIV) return;
+  const n = decodeURIComponent(location.hash.slice(1));
+  if (n) openDetail(n);
+  else { $('detail').style.display = 'none'; $('list').style.display = ''; $('backBtn').style.display = 'none'; stopViewer(); }
+}
+
+// ================================================================ detail
+let REPORT = null, activeTab = 'struktur';
+async function openDetail(name) {
+  $('list').style.display = 'none'; $('detail').style.display = 'block'; $('backBtn').style.display = '';
+  CUR_ID = name;
+  try {
+    REPORT = LOCKED ? await decJSON(`data/${encodeURIComponent(name)}/report.enc`)
+      : await (await fetch(`data/${encodeURIComponent(name)}/report.json?` + Date.now())).json();
+  } catch { location.hash = ''; return; }
+  const r = REPORT;
+  $('dGrade').className = 'grade g' + r.grade; $('dGrade').textContent = r.grade;
+  $('dName').textContent = r.name;
+  $('dMeta').textContent = `${r.stats.tris} tris · ${r.stats.verts} vertex · ${r.stats.bones} bone · ${new Date(r.analyzed_at).toLocaleString('id-ID')}`;
+  const C = 2 * Math.PI * 46, col = scoreColor(r.score);
+  const bad = CAT_ORDER.flatMap(k => r.categories[k].checks.filter(c => c.status === 'fail'));
+  $('ring').innerHTML = `<svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" stroke="#262a35" stroke-width="12" fill="none"/>
+    <circle cx="60" cy="60" r="46" stroke="${col}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C * r.score / 100} ${C}" transform="rotate(-90 60 60)"/>
+    <text x="60" y="68" text-anchor="middle" fill="#e8eaf0" font-family="Space Grotesk" font-weight="700" font-size="28">${Math.round(r.score)}</text></svg>
+    <div><div style="font:700 18px 'Space Grotesk'">Skor kerapihan ${r.score}</div>
+    <div class="muted">${bad.length ? `${bad.length} masalah utama, mis.: ${bad.slice(0, 2).map(c => esc(c.label.toLowerCase())).join('; ')}.` : 'Rapi — tidak ada masalah besar.'}</div>
+    ${(r.fatal || []).length ? `<div class="fatal">⚠ Akan ditolak Roblox: ${r.fatal.map(esc).join(', ')}</div>` : ''}</div>`;
+  $('cats').innerHTML = CAT_ORDER.map(k => `<div class="cat"><div class="n">${esc(r.categories[k].label)}</div><div class="s" style="color:${scoreColor(r.categories[k].score)}">${r.categories[k].score}</div></div>`).join('');
+  activeTab = CAT_ORDER.find(k => r.categories[k].checks.some(c => c.status !== 'pass')) || 'struktur';
+  renderTabs(); renderPoses(); startViewer(r);
+}
+function renderTabs() {
+  const r = REPORT;
+  $('tabs').innerHTML = CAT_ORDER.map(k => {
+    const n = r.categories[k].checks.filter(c => c.status !== 'pass').length;
+    return `<span class="tab ${k === activeTab ? 'on' : ''}" data-k="${k}">${esc(r.categories[k].label)}${n ? ` <span class="chip ${r.categories[k].checks.some(c => c.status === 'fail') ? 'fail' : 'warn'}">${n}</span>` : ''}</span>`;
+  }).join('');
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { activeTab = t.dataset.k; renderTabs(); });
+  $('checkRows').innerHTML = r.categories[activeTab].checks.map(c => `<tr>
+    <td>${esc(c.label)}${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}</td>
+    <td class="mono">${esc(c.value)} <span class="muted">${esc(c.unit)}</span></td>
+    <td><span class="chip ${c.status}">${{ pass: 'Rapi', warn: 'Cek', fail: 'Perbaiki' }[c.status]}</span></td></tr>`).join('');
+}
+function renderPoses() {
+  const bar = (v, max) => `<span class="minibar"><span style="display:block;height:100%;width:${Math.min(100, v / max * 100)}%;background:${v / max > .6 ? COLORS.fail : v / max > .25 ? COLORS.warn : COLORS.pass}"></span></span>`;
+  $('poseRows').innerHTML = REPORT.poses.map(p => `<tr data-id="${p.id}">
+    <td>${esc(p.label)}</td><td style="color:${scoreColor(p.score)};font-weight:600">${Math.round(p.score)}</td>
+    <td>${bar(p.poke_pct, 20)} <span class="mono">${p.poke_pct}%</span></td>
+    <td class="mono">${p.sunk_pct}%</td><td class="mono">${p.stretch_pct}%</td><td class="mono">${p.max_stretch}×</td></tr>`).join('');
+  document.querySelectorAll('.poses tr[data-id]').forEach(tr => tr.onclick = () => seekPose(tr.dataset.id));
+}
+
+// ================================================================ viewer
+let renderer, scene, camera, orbit, gizmo, mixer, action, clock, raf, model, duration = 1;
+let playing = true, scrubbing = false, manual = false, mode = 'texture', xray = false;
+let cloths = [], bodies = [], inners = [], outers = [], boneMap = {}, rest = {}, sel = 'LowerTorso';
+let manualVals = {}, F = 100, cageLines = null, dirty = true;
+let proxy = null; // geometri studs untuk perhitungan tembus
+const vtmp = new THREE.Vector3();
+
+function stopViewer() { if (raf) cancelAnimationFrame(raf); raf = null; }
+
+function startViewer(r) {
+  stopViewer();
+  F = r.stats.studs_factor || 100;
+  const el = $('viewer');
+  el.querySelectorAll('canvas').forEach(c => c.remove());
+  $('vLoading').style.display = 'grid';
+  manual = false; mode = 'texture'; xray = false; manualVals = {}; sel = 'LowerTorso';
+  syncButtons(); $('rigPanel').style.display = 'none';
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(el.clientWidth, el.clientHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  el.prepend(renderer.domElement);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(35, el.clientWidth / el.clientHeight, 0.0001, 100);
+  orbit = new OrbitControls(camera, renderer.domElement); orbit.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 2.2));
+  const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(1, 2, 2); scene.add(d);
+  const d2 = new THREE.DirectionalLight(0xb98cff, 1.0); d2.position.set(-2, 1, -2); scene.add(d2);
+  gizmo = new TransformControls(camera, renderer.domElement);
+  gizmo.setMode('rotate'); gizmo.setSpace('world'); gizmo.setSize(0.7);
+  gizmo.addEventListener('dragging-changed', e => orbit.enabled = !e.value);
+  gizmo.addEventListener('objectChange', () => { dirty = true; markMoved(sel, true); });
+  scene.add(gizmo.getHelper());
+  clock = new THREE.Clock();
+  const loader = new GLTFLoader(), base = `data/${encodeURIComponent(CUR_ID)}/`;
+  const fail = e => { $('vLoading').textContent = 'Gagal memuat model: ' + (e?.message || e); };
+  if (LOCKED) { decBuf(base + 'model.enc').then(buf => loader.parse(buf, '', g => onLoaded(g), fail)).catch(fail); }
+  else loader.load(base + 'model.glb', g => onLoaded(g), undefined, () =>   // cadangan: glTF JSON (untuk host yang tidak melayani .glb)
+    fetch(base + 'model.json').then(x => { if (!x.ok) throw new Error(x.status); return x.text(); })
+      .then(t => loader.parse(t, base, g => onLoaded(g), fail)).catch(fail));
+  loop();
+}
+
+function onLoaded(g) {
+  $('vLoading').style.display = 'none';
+  model = g.scene; scene.add(model);
+  cloths = []; bodies = []; inners = []; outers = [];
+  model.traverse(o => {
+    if (o.isBone && !boneMap[o.name]) boneMap[o.name] = o;
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    const n = (o.name + ' ' + (o.parent?.name || '')).toLowerCase();
+    if (n.includes('innercage')) inners.push(o);
+    else if (n.includes('outercage')) outers.push(o);
+    else if (n.includes('mannequin') || n.includes('body')) bodies.push(o);
+    else cloths.push(o);
+  });
+  boneMap = {}; model.traverse(o => { if (o.isBone) boneMap[o.name] = o; });
+  // material
+  cloths.forEach(o => {
+    const geo = o.geometry, n = geo.attributes.position.count;
+    o.userData.orig = o.material;
+    if (o.material) o.material.side = THREE.DoubleSide;
+    const heat = new Float32Array(n * 3);
+    const c = geo.attributes.color;
+    for (let i = 0; i < n; i++) {
+      if (c) { heat[i * 3] = c.getX(i); heat[i * 3 + 1] = c.getY(i); heat[i * 3 + 2] = c.getZ(i); }
+      else { heat[i * 3] = .8; heat[i * 3 + 1] = .8; heat[i * 3 + 2] = .8; }
+    }
+    o.userData.heat = heat;
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    o.userData.vc = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: THREE.DoubleSide });
+  });
+  bodies.forEach(o => {
+    const n = o.geometry.attributes.position.count;
+    o.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(.62), 3));
+    o.userData.plain = new THREE.MeshStandardMaterial({ color: 0x9aa3b8, roughness: .8 });
+    o.userData.vc = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
+    o.material = o.userData.plain;
+  });
+  inners.forEach(o => { o.material = new THREE.MeshBasicMaterial({ color: 0x4cc3ff, wireframe: true, transparent: true, opacity: .35 }); o.visible = false; });
+  outers.forEach(o => {
+    const n = o.geometry.attributes.position.count;
+    o.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    o.userData.wire = new THREE.MeshBasicMaterial({ color: 0xff8cc6, wireframe: true, transparent: true, opacity: .35 });
+    o.userData.vc = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false });
+    o.material = o.userData.wire; o.visible = false;
+  });
+  // kamera
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const h = Math.max(size.y, size.x);
+  camera.position.set(c.x + h * 0.6, c.y + h * 0.15, c.z + h * 2.1);
+  camera.near = h / 300; camera.far = h * 60; camera.updateProjectionMatrix();
+  orbit.target.copy(c); orbit.update();
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(h * 0.9, 48), new THREE.MeshBasicMaterial({ color: 0x1b1f2a }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(c.x, box.min.y - h * 0.01, c.z); scene.add(ground);
+  // simpan pose rest (sebelum animasi jalan)
+  model.updateMatrixWorld(true);
+  rest = {};
+  for (const [name, b] of Object.entries(boneMap)) {
+    rest[name] = {
+      q: b.quaternion.clone(), p: b.position.clone(),
+      pwq: b.parent ? b.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion(),
+      pmInv: b.parent ? b.parent.matrixWorld.clone().invert() : new THREE.Matrix4(),
+      wp: b.getWorldPosition(new THREE.Vector3()),
+    };
+  }
+  buildProxy();
+  mixer = new THREE.AnimationMixer(model);
+  if (g.animations.length) { action = mixer.clipAction(g.animations[0]); action.play(); duration = g.animations[0].duration; }
+  buildRigPanel();
+  applyView();
+}
+
+// ---------------------------------------------------------------- geometri studs (CPU skinning)
+function makeProxy(meshes) {
+  let total = 0; const parts = [];
+  meshes.forEach(m => { parts.push({ m, off: total, n: m.geometry.attributes.position.count }); total += m.geometry.attributes.position.count; });
+  const idx = [];
+  parts.forEach(({ m, off, n }) => {
+    const ix = m.geometry.index;
+    if (ix) for (let i = 0; i < ix.count; i++) idx.push(ix.getX(i) + off);
+    else for (let i = 0; i < n; i++) idx.push(i + off);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(total * 3), 3));
+  geo.setIndex(idx);
+  return { geo, parts, n: total, bvh: null };
+}
+function updateProxy(P) {
+  const arr = P.geo.attributes.position.array;
+  for (const { m, off, n } of P.parts) {
+    const pos = m.geometry.attributes.position;
+    if (m.isSkinnedMesh) m.skeleton.update();
+    for (let i = 0; i < n; i++) {
+      vtmp.fromBufferAttribute(pos, i);
+      if (m.isSkinnedMesh) m.applyBoneTransform(i, vtmp);
+      vtmp.applyMatrix4(m.matrixWorld).multiplyScalar(F);
+      arr[(off + i) * 3] = vtmp.x; arr[(off + i) * 3 + 1] = vtmp.y; arr[(off + i) * 3 + 2] = vtmp.z;
+    }
+  }
+  P.geo.attributes.position.needsUpdate = true;
+  P.geo.computeVertexNormals();
+  if (!P.bvh) P.bvh = new MeshBVH(P.geo); else P.bvh.refit();
+}
+function faceNormal(P, tri, out) {
+  const ix = P.geo.index.array, a = P.geo.attributes.position.array;
+  const i0 = ix[tri * 3] * 3, i1 = ix[tri * 3 + 1] * 3, i2 = ix[tri * 3 + 2] * 3;
+  const ux = a[i1] - a[i0], uy = a[i1 + 1] - a[i0 + 1], uz = a[i1 + 2] - a[i0 + 2];
+  const vx = a[i2] - a[i0], vy = a[i2 + 1] - a[i0 + 1], vz = a[i2 + 2] - a[i0 + 2];
+  return out.set(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx).normalize();
+}
+function staticProxy(meshes) { // cage: posisi studs dunia, vertex digabung per posisi
+  const P = makeProxy(meshes); updateProxy(P);
+  let g = new THREE.BufferGeometry(); g.setAttribute('position', P.geo.attributes.position.clone()); g.setIndex(P.geo.index.clone());
+  const merged = mergeVertices(g, 1e-4); merged.computeVertexNormals();
+  return { P, merged, bvh: new MeshBVH(merged) };
+}
+function buildProxy() {
+  model.updateMatrixWorld(true);
+  proxy = { cloth: makeProxy(cloths), body: makeProxy(bodies) };
+  updateProxy(proxy.cloth); updateProxy(proxy.body);
+  // titik badan yang tertutup baju di pose diam (sinar ke luar kena baju)
+  const B = proxy.body, nb = B.geo.attributes.normal, bp = B.geo.attributes.position;
+  B.cover = new Uint8Array(B.n);
+  const ray = new THREE.Ray(), o = new THREE.Vector3(), dn = new THREE.Vector3();
+  for (let i = 0; i < B.n; i++) {
+    o.fromBufferAttribute(bp, i); dn.fromBufferAttribute(nb, i);
+    ray.origin.copy(o).addScaledVector(dn, -0.005); ray.direction.copy(dn);
+    let hit = proxy.cloth.bvh.raycastFirst(ray, THREE.DoubleSide, 0, 0.6);
+    if (!hit) { ray.origin.copy(o).addScaledVector(dn, 0.005); ray.direction.copy(dn).negate(); hit = proxy.cloth.bvh.raycastFirst(ray, THREE.DoubleSide, 0, 0.35); }
+    B.cover[i] = hit ? 1 : 0;
+  }
+  proxy.cloth.depth = new Float32Array(proxy.cloth.n);
+  B.poke = new Float32Array(B.n);
+  if (inners.length) proxy.inner = staticProxy(inners);
+  if (outers.length) proxy.outer = staticProxy(outers);
+}
+
+// ---------------------------------------------------------------- warna
+const lerp = (a, b, t) => a + (b - a) * t;
+function depthColor(d, base, out, i) { // semakin dalam semakin merah
+  if (d < 0.005) { out[i] = base[0]; out[i + 1] = base[1]; out[i + 2] = base[2]; return; }
+  const t = Math.min(1, d / 0.15);
+  out[i] = lerp(1.0, 0.75, t); out[i + 1] = lerp(0.85, 0.0, Math.pow(t, .6)); out[i + 2] = lerp(0.15, 0.04, t);
+}
+function weightColor(w, out, i) { // gaya weight paint Blender: biru → hijau → kuning → merah
+  const stops = [[0, [.05, .08, .45]], [.25, [.0, .6, .9]], [.5, [.1, .85, .2]], [.75, [1, .85, .1]], [1, [.95, .1, .05]]];
+  for (let k = 1; k < stops.length; k++) if (w <= stops[k][0]) {
+    const [t0, c0] = stops[k - 1], [t1, c1] = stops[k], t = (w - t0) / (t1 - t0);
+    out[i] = lerp(c0[0], c1[0], t); out[i + 1] = lerp(c0[1], c1[1], t); out[i + 2] = lerp(c0[2], c1[2], t); return;
+  }
+}
+const PALETTE = [[.95, .35, .35], [.35, .75, .95], [.95, .8, .25], [.55, .9, .4], [.8, .5, .95], [.95, .55, .2], [.3, .9, .8], [.95, .45, .75], [.6, .6, .95], [.75, .95, .3], [.4, .55, .3], [.9, .9, .9], [.5, .3, .8], [.2, .5, .9], [.9, .3, .55]];
+
+function computeDepth() {
+  updateProxy(proxy.cloth); updateProxy(proxy.body);
+  const C = proxy.cloth, B = proxy.body, cp = C.geo.attributes.position, bp = B.geo.attributes.position, bn = B.geo.attributes.normal;
+  const p = new THREE.Vector3(), n = new THREE.Vector3(), dv = new THREE.Vector3(), tgt = {};
+  let maxD = 0, cnt = 0;
+  for (let i = 0; i < C.n; i++) { // vertex baju yang masuk ke dalam badan
+    p.fromBufferAttribute(cp, i);
+    const r = B.bvh.closestPointToPoint(p, tgt, 0, 0.6);
+    let d = 0;
+    if (r) { faceNormal(B, r.faceIndex, n); const s = dv.subVectors(p, r.point).dot(n); if (s < 0) d = -s; }
+    C.depth[i] = d;
+  }
+  for (let i = 0; i < B.n; i++) { // titik badan yang menembus keluar baju
+    B.poke[i] = 0;
+    if (!B.cover[i]) continue;
+    p.fromBufferAttribute(bp, i); n.fromBufferAttribute(bn, i);
+    const r = C.bvh.closestPointToPoint(p, tgt, 0, 0.6);
+    if (!r) continue;
+    dv.subVectors(p, r.point);
+    const along = dv.dot(n), lateral = Math.sqrt(Math.max(0, dv.lengthSq() - along * along));
+    if (along > 0.005 && lateral < 0.25) { B.poke[i] = along; maxD = Math.max(maxD, along); cnt++; }
+  }
+  let maxC = 0, cntC = 0; for (const d of C.depth) if (d > 0.005) { cntC++; maxC = Math.max(maxC, d); }
+  // tulis warna
+  for (const { m, off, n: k } of C.parts) {
+    const a = m.geometry.attributes.color.array;
+    for (let i = 0; i < k; i++) depthColor(C.depth[off + i], [.82, .79, .93], a, i * 3);
+    m.geometry.attributes.color.needsUpdate = true;
+  }
+  for (const { m, off, n: k } of B.parts) {
+    const a = m.geometry.attributes.color.array;
+    for (let i = 0; i < k; i++) depthColor(B.poke[off + i], [.58, .62, .7], a, i * 3);
+    m.geometry.attributes.color.needsUpdate = true;
+  }
+  info(`<b>Kedalaman tembus</b> · badan keluar baju: <b>${cnt}</b> titik, maks <b>${maxD.toFixed(3)}</b> stud<br>baju masuk badan: <b>${cntC}</b> vertex, maks <b>${maxC.toFixed(3)}</b> stud`);
+}
+
+function paintWeight() {
+  let unweighted = 0;
+  for (const o of cloths) {
+    const g = o.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, a = g.attributes.color.array;
+    if (!si || !o.skeleton) continue;
+    const bones = o.skeleton.bones, jsel = bones.findIndex(b => b.name === sel);
+    const used = new Map();
+    for (let i = 0; i < si.count; i++) {
+      let w = 0, best = -1, bw = 0, tot = 0;
+      for (let k = 0; k < 4; k++) {
+        const j = si.getComponent(i, k), ww = sw.getComponent(i, k);
+        tot += ww; if (j === jsel) w += ww; if (ww > bw) { bw = ww; best = j; }
+      }
+      if (tot < 1e-4) { a[i * 3] = 1; a[i * 3 + 1] = 0; a[i * 3 + 2] = 1; unweighted++; continue; }
+      if (sel === '__dominant') { const c = PALETTE[best % PALETTE.length]; used.set(bones[best].name, c); a[i * 3] = c[0]; a[i * 3 + 1] = c[1]; a[i * 3 + 2] = c[2]; }
+      else weightColor(Math.min(1, w / tot), a, i * 3);
+    }
+    g.attributes.color.needsUpdate = true;
+    if (sel === '__dominant') window.__domUsed = [...used.entries()];
+  }
+  info(sel === '__dominant' ? `<b>Weight dominan</b> — tiap warna = 1 bone. Batas warna harus jatuh di sendi (bahu, siku, pinggul, lutut).${unweighted ? `<br><span style="color:#f0f">${unweighted} vertex tanpa weight (ungu)</span>` : ''}`
+    : `<b>Weight: ${BONE_LABEL[sel] || sel}</b> (${sel}) — merah = 1.0, biru = 0. Transisi harus halus di sendi.${unweighted ? `<br><span style="color:#f0f">${unweighted} vertex tanpa weight (ungu)</span>` : ''}`);
+}
+
+function paintCage() {
+  // dihitung di pose template
+  updateProxy(proxy.cloth);
+  const C = proxy.cloth, cp = C.geo.attributes.position, p = new THREE.Vector3(), n = new THREE.Vector3(), dv = new THREE.Vector3(), tgt = {};
+  const sd = (S, pt) => { const r = S.bvh.closestPointToPoint(pt, tgt, 0, 1.0); if (!r) return NaN; faceNormal({ geo: S.merged }, r.faceIndex, n); return dv.subVectors(pt, r.point).dot(n); };
+  let inSkin = 0, outOuter = 0;
+  const state = new Float32Array(C.n * 2);
+  for (let i = 0; i < C.n; i++) {
+    p.fromBufferAttribute(cp, i);
+    const si = proxy.inner ? sd(proxy.inner, p) : NaN, so = proxy.outer ? sd(proxy.outer, p) : NaN;
+    state[i * 2] = si; state[i * 2 + 1] = so;
+    if (si < -0.01) inSkin++; else if (so > 0.01) outOuter++;
+  }
+  for (const { m, off, n: k } of C.parts) {
+    const a = m.geometry.attributes.color.array;
+    for (let i = 0; i < k; i++) {
+      const si = state[(off + i) * 2], so = state[(off + i) * 2 + 1], j = i * 3;
+      if (si < -0.01) { const t = Math.min(1, -si / 0.12); a[j] = lerp(1, .75, t); a[j + 1] = lerp(.4, 0, t); a[j + 2] = .1; }      // kena kulit / masuk InnerCage
+      else if (so > 0.01) { const t = Math.min(1, so / 0.3); a[j] = lerp(.7, 1, t); a[j + 1] = lerp(.4, .2, t); a[j + 2] = lerp(.95, .85, t); } // keluar OuterCage
+      else { a[j] = .3; a[j + 1] = .8; a[j + 2] = .45; }
+    }
+    m.geometry.attributes.color.needsUpdate = true;
+  }
+  // OuterCage: vertex yang masuk ke dalam InnerCage (terbalik) = merah
+  let flipped = 0;
+  if (proxy.outer && proxy.inner) {
+    const P = proxy.outer.P, op = P.geo.attributes.position;
+    for (const { m, off, n: k } of P.parts) {
+      const a = m.geometry.attributes.color.array;
+      for (let i = 0; i < k; i++) {
+        p.fromBufferAttribute(op, off + i);
+        const s = sd(proxy.inner, p);
+        if (s < -0.005) { a[i * 3] = 1; a[i * 3 + 1] = .1; a[i * 3 + 2] = .1; flipped++; }
+        else { a[i * 3] = 1; a[i * 3 + 1] = .55; a[i * 3 + 2] = .8; }
+      }
+      m.geometry.attributes.color.needsUpdate = true;
+    }
+  }
+  // lubang cage = edge yang cuma punya 1 face (setelah vertex digabung)
+  if (cageLines) { scene.remove(cageLines); cageLines = null; }
+  let holes = 0; const seg = [];
+  for (const S of [proxy.inner, proxy.outer]) {
+    if (!S) continue;
+    const ix = S.merged.index.array, pa = S.merged.attributes.position.array, cnt = new Map();
+    for (let t = 0; t < ix.length; t += 3) for (let e = 0; e < 3; e++) {
+      const a = ix[t + e], b = ix[t + (e + 1) % 3], key = a < b ? a + '_' + b : b + '_' + a;
+      cnt.set(key, (cnt.get(key) || 0) + 1);
+    }
+    for (const [key, c] of cnt) if (c === 1) {
+      holes++; const [a, b] = key.split('_').map(Number);
+      seg.push(pa[a * 3] / F, pa[a * 3 + 1] / F, pa[a * 3 + 2] / F, pa[b * 3] / F, pa[b * 3 + 1] / F, pa[b * 3 + 2] / F);
+    }
+  }
+  const tHoles = REPORT.stats.cage_open_edges_template ?? holes, newHoles = Math.max(0, holes - tHoles);
+  if (seg.length) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+    cageLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: newHoles ? 0xff2030 : 0x6b7385, depthTest: false }));
+    cageLines.renderOrder = 10; scene.add(cageLines);
+  }
+  info(`<b>Cek cage</b> (pose template)<br><span style="color:#ff6a3a">■</span> baju kena kulit / masuk InnerCage: <b>${inSkin}</b> vertex<br>
+    <span style="color:#e070f0">■</span> baju keluar OuterCage: <b>${outOuter}</b> vertex<br>
+    <span style="color:#ff3030">■</span> OuterCage terbalik (masuk InnerCage): <b>${flipped}</b> vertex<br>
+    ${newHoles ? `<span style="color:#ff3030">■</span> garis merah = <b>lubang cage baru: ${newHoles}</b> edge` : `garis abu = tepi terbuka bawaan template (${holes} edge) — <b>tidak ada lubang baru</b>`}`);
+}
+
+function info(html) { $('vinfo').innerHTML = html; $('vinfo').style.display = html ? 'block' : 'none'; }
+
+function legend() {
+  const L = $('legend'); let h = '';
+  if (mode === 'depth') h = `Kedalaman tembus<div class="g" style="background:linear-gradient(90deg,#d1c9ee,#ffd926,#ff7a10,#bf0008)"></div><div class="row"><span>0</span><span>0.075</span><span>≥0.15 stud</span></div>`;
+  if (mode === 'heat') h = `Heatmap tes otomatis (terparah di semua pose)<div class="g" style="background:linear-gradient(90deg,#33bf59,#f2bf33,#f23333)"></div><div class="row"><span>aman</span><span>tembus/ketarik</span></div>`;
+  if (mode === 'weight') h = sel === '__dominant' ? 'Warna = bone dominan per vertex<br>' + (window.__domUsed || []).map(([n, c]) => `<div><span class="sw" style="background:rgb(${c.map(x => Math.round(x * 255)).join(',')})"></span>${esc(BONE_LABEL[n] || n)}${BONE_LABEL[n] ? '' : ' ⚠'}</div>`).join('') + '<div><span class="sw" style="background:#f0f"></span>tanpa weight</div>' : `Weight ${esc(sel)}<div class="g" style="background:linear-gradient(90deg,#0d1473,#0099e6,#1ad933,#ffd91a,#f21a0d)"></div><div class="row"><span>0</span><span>0.5</span><span>1.0</span></div><span class="sw" style="background:#f0f"></span>tanpa weight`;
+  if (mode === 'cage') h = `<div><span class="sw" style="background:#4dcc73"></span>baju di antara cage (rapi)</div><div><span class="sw" style="background:#ff5a1a"></span>kena kulit / masuk InnerCage</div><div><span class="sw" style="background:#e070f0"></span>keluar OuterCage</div><div><span class="sw" style="background:#ff2030"></span>OuterCage terbalik / lubang</div>`;
+  L.innerHTML = h; L.style.display = h ? 'block' : 'none';
+}
+
+// ---------------------------------------------------------------- tampilan
+function applyView() {
+  if (!model) return;
+  const useVC = mode !== 'texture';
+  cloths.forEach(o => {
+    o.visible = $('tCloth').checked;
+    if (mode === 'heat') o.geometry.attributes.color.array.set(o.userData.heat), o.geometry.attributes.color.needsUpdate = true;
+    const m = useVC ? o.userData.vc : o.userData.orig;
+    o.material = m;
+    if (m) {
+      m.wireframe = $('tWire').checked;
+      m.transparent = xray; m.opacity = xray ? 0.28 : 1; m.depthWrite = !xray; m.needsUpdate = true;
+    }
+  });
+  bodies.forEach(o => { o.visible = $('tBody').checked || xray; o.material = (mode === 'depth') ? o.userData.vc : o.userData.plain; });
+  inners.forEach(o => o.visible = $('tInner').checked);
+  outers.forEach(o => { o.visible = $('tOuter').checked || mode === 'cage'; o.material = mode === 'cage' ? o.userData.vc : o.userData.wire; });
+  if (cageLines) cageLines.visible = mode === 'cage';
+  if (mode === 'weight') paintWeight();
+  else if (mode === 'cage') { goRest(); paintCage(); }
+  else if (mode === 'depth') { dirty = true; }
+  else info(mode === 'heat' ? '<b>Heatmap tes otomatis</b> — gabungan area terparah dari semua pose tes.' : '');
+  legend(); syncButtons();
+}
+function goRest() {
+  if (manual) resetAll(false);
+  else if (action) { setPlaying(false); setTime(0); }
+  model.updateMatrixWorld(true);
+}
+function syncButtons() {
+  document.querySelectorAll('#modes [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  $('xrayBtn').classList.toggle('on', xray); $('rigBtn').classList.toggle('on', manual);
+  $('timelineBar').style.opacity = manual ? .35 : 1; $('timelineBar').style.pointerEvents = manual ? 'none' : '';
+}
+document.querySelectorAll('#modes [data-mode]').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  if (mode === 'weight' && sel !== '__dominant' && !BONE_LABEL[sel]) sel = 'LowerTorso';
+  if (mode === 'weight' && !manual) openRig(true);
+  applyView(); renderBoneList();
+});
+$('xrayBtn').onclick = () => { xray = !xray; if (xray && (mode === 'texture' || mode === 'heat')) mode = 'depth'; applyView(); };
+['tCloth', 'tBody', 'tWire', 'tInner', 'tOuter'].forEach(id => $(id).onchange = applyView);
+
+// ---------------------------------------------------------------- rig manual
+function openRig(on) {
+  manual = on;
+  $('rigPanel').style.display = on ? 'block' : 'none';
+  if (on) {
+    setPlaying(false); if (action) action.stop();
+    resetAll(false);
+    if (sel === '__dominant') sel = 'LowerTorso';
+    selectBone(sel);
+  } else {
+    gizmo.detach(); if (action) { action.play(); setPlaying(true); }
+  }
+  syncButtons(); dirty = true;
+}
+$('rigBtn').onclick = () => openRig(!manual);
+
+const SLIDERS = [
+  ['fwd', 'Ayun depan ↔ belakang', -150, 150],
+  ['out', 'Buka samping ↔ rapat', -120, 160],
+  ['twist', 'Putar kiri ↔ kanan', -90, 90],
+];
+function slidersFor(name) {
+  if (name === 'LowerTorso') return [['fwd', 'Bungkuk depan ↔ belakang', -60, 60], ['out', 'Miring kanan ↔ kiri', -45, 45], ['twist', 'Putar pinggul', -60, 60], ['up', 'Turun ↔ naik pinggul (stud)', -2, 1.5]];
+  if (name === 'UpperTorso') return [['fwd', 'Bungkuk depan ↔ belakang', -60, 90], ['out', 'Miring kanan ↔ kiri', -60, 60], ['twist', 'Putar badan', -80, 80]];
+  if (name === 'Head') return [['fwd', 'Nunduk ↔ dongak', -60, 60], ['out', 'Miring kepala', -45, 45], ['twist', 'Toleh kiri ↔ kanan', -90, 90]];
+  if (/LowerLeg/.test(name)) return [['fwd', 'Tekuk lutut (−) ↔ lurus', -150, 10], ['out', 'Samping', -30, 30], ['twist', 'Putar', -45, 45]];
+  if (/LowerArm/.test(name)) return [['fwd', 'Tekuk siku', -10, 150], ['out', 'Samping', -60, 60], ['twist', 'Putar', -90, 90]];
+  return SLIDERS;
+}
+function buildRigPanel() {
+  renderBoneList();
+  const tl = (REPORT.timeline || []).filter(t => t.id !== 'rest');
+  $('quickPoses').innerHTML = ['idle', 'squat', 'sit', 'kick', 'split', 'arms_up', 'hug', 'twist_l', 'hip_l', 'run_a'].filter(id => tl.find(t => t.id === id))
+    .map(id => `<button class="btn sm" data-p="${id}">${esc(REPORT.poses.find(p => p.id === id)?.label || id)}</button>`).join('');
+  $('quickPoses').querySelectorAll('button').forEach(b => b.onclick = () => loadAnimPose(b.dataset.p));
+}
+function renderBoneList() {
+  const extra = mode === 'weight' ? `<button class="bone full ${sel === '__dominant' ? 'on' : ''}" data-b="__dominant">🌈 Semua bone (warna dominan)</button>`
+    + ['Root', 'HumanoidRootNode'].filter(b => boneMap[b]).map(b => `<button class="bone ${sel === b ? 'on' : ''}" data-b="${b}" title="Seharusnya tidak ada weight di bone ini">⚠ ${b}</button>`).join('') : '';
+  $('boneList').innerHTML = extra + BONES.map(([b, l]) => `<button class="bone ${b === 'LowerTorso' || b === 'UpperTorso' || b === 'Head' ? 'full' : ''} ${b === sel ? 'on' : ''} ${isMoved(b) ? 'moved' : ''}" data-b="${b}" ${boneMap[b] ? '' : 'disabled'}>${esc(l)}</button>`).join('');
+  $('boneList').querySelectorAll('.bone').forEach(x => x.onclick = () => selectBone(x.dataset.b));
+}
+function isMoved(b) { const v = manualVals[b]; return v && (v.custom || Object.entries(v).some(([k, x]) => k !== 'custom' && Math.abs(x) > 1e-6)); }
+function markMoved(b, custom) { manualVals[b] = manualVals[b] || {}; if (custom) manualVals[b].custom = true; renderBoneList(); }
+function selectBone(name) {
+  sel = name; renderBoneList();
+  if (mode === 'weight') paintWeight(), legend();
+  if (name === '__dominant' || !BONE_LABEL[name]) { $('boneTitle').textContent = name === '__dominant' ? 'Semua bone' : `${name} (cek weight saja)`; $('sliders').innerHTML = name === '__dominant' ? '' : '<div class="hint">Bone ini tidak ikut animasi Roblox. Vertex yang ber-weight ke sini akan tertinggal saat pinggul bergerak — pindahkan weight-nya ke LowerTorso / UpperLeg.</div>'; gizmo.detach(); return; }
+  $('boneTitle').textContent = `${BONE_LABEL[name] || name} · ${name}`;
+  const v = manualVals[name] || {};
+  $('sliders').innerHTML = slidersFor(name).map(([k, l, mn, mx]) => `<div class="sl"><span>${l}</span>
+    <input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${k === 'up' ? 0.05 : 1}" value="${v[k] || 0}"><span class="val" id="v_${k}">${(v[k] || 0)}${k === 'up' ? '' : '°'}</span></div>`).join('');
+  $('sliders').querySelectorAll('input').forEach(inp => inp.oninput = () => {
+    manualVals[name] = manualVals[name] || {}; manualVals[name][inp.dataset.k] = parseFloat(inp.value); manualVals[name].custom = false;
+    $('v_' + inp.dataset.k).textContent = inp.value + (inp.dataset.k === 'up' ? '' : '°');
+    applyManual(name); dirty = true; renderBoneList();
+  });
+  if (manual && boneMap[name]) gizmo.attach(boneMap[name]); else gizmo.detach();
+}
+const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+const rad = d => d * Math.PI / 180;
+function applyManual(name) {
+  const b = boneMap[name], R = rest[name]; if (!b || !R) return;
+  const s = manualVals[name] || {};
+  const limb = /Arm|Hand|Leg|Foot/.test(name), left = name.startsWith('Left'), right = name.startsWith('Right');
+  // sumbu dunia glTF: X = kiri karakter, Y = atas, Z = depan
+  const qF = new THREE.Quaternion().setFromAxisAngle(AX.x, rad(limb ? -(s.fwd || 0) : (s.fwd || 0)));
+  const outSign = limb ? (left ? 1 : right ? -1 : 1) : -1;
+  const qO = new THREE.Quaternion().setFromAxisAngle(AX.z, rad(outSign * (s.out || 0)));
+  const qT = new THREE.Quaternion().setFromAxisAngle(AX.y, rad(s.twist || 0));
+  const D = qF.multiply(qO).multiply(qT);
+  b.quaternion.copy(R.pwq.clone().invert().multiply(D).multiply(R.pwq).multiply(R.q));
+  if (name === 'LowerTorso') {
+    const wp = R.wp.clone(); wp.y += (s.up || 0) / F;
+    b.position.copy(wp.applyMatrix4(R.pmInv));
+  } else b.position.copy(R.p);
+}
+function resetAll(rerender = true) {
+  manualVals = {};
+  for (const [n, R] of Object.entries(rest)) { boneMap[n].quaternion.copy(R.q); boneMap[n].position.copy(R.p); }
+  model.updateMatrixWorld(true); dirty = true;
+  if (rerender) selectBone(sel);
+}
+$('resetAll').onclick = () => resetAll();
+$('resetBone').onclick = () => { if (!rest[sel]) return; delete manualVals[sel]; boneMap[sel].quaternion.copy(rest[sel].q); boneMap[sel].position.copy(rest[sel].p); dirty = true; selectBone(sel); };
+function loadAnimPose(id) { // ambil pose dari animasi tes sebagai titik awal
+  const tl = (REPORT.timeline || []).find(t => t.id === id); if (!tl || !action) return;
+  action.play(); action.time = tl.t + 0.15; mixer.update(0); action.stop();
+  // action.stop() mengembalikan ke rest; jadi salin dulu
+  action.play(); action.time = tl.t + 0.15; mixer.update(0);
+  const snap = {}; for (const n of Object.keys(boneMap)) snap[n] = [boneMap[n].quaternion.clone(), boneMap[n].position.clone()];
+  action.stop();
+  for (const n of Object.keys(snap)) { boneMap[n].quaternion.copy(snap[n][0]); boneMap[n].position.copy(snap[n][1]); }
+  manualVals = {}; for (const [b] of BONES) manualVals[b] = { custom: true };
+  dirty = true; selectBone(sel);
+}
+// klik di viewer untuk pilih bone
+const raycaster = new THREE.Raycaster(); let downAt = null;
+renderer_on_click();
+function renderer_on_click() {
+  document.addEventListener('pointerdown', e => { if (e.target.tagName === 'CANVAS') downAt = [e.clientX, e.clientY]; });
+  document.addEventListener('pointerup', e => {
+    if (!manual || !downAt || e.target.tagName !== 'CANVAS' || gizmo.dragging) return;
+    if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    raycaster.setFromCamera(new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1), camera);
+    const hit = raycaster.intersectObjects([...cloths, ...bodies].filter(o => o.visible), false)[0];
+    if (!hit || !hit.object.skeleton) return;
+    const g = hit.object.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    let best = -1, bw = 0;
+    for (const vi of [hit.face.a, hit.face.b, hit.face.c]) for (let k = 0; k < 4; k++) if (sw.getComponent(vi, k) > bw) { bw = sw.getComponent(vi, k); best = si.getComponent(vi, k); }
+    const name = hit.object.skeleton.bones[best]?.name;
+    if (name && BONE_LABEL[name]) selectBone(name);
+  });
+}
+
+// ---------------------------------------------------------------- loop & timeline
+let lastDepth = 0;
+function loop() {
+  raf = requestAnimationFrame(loop);
+  const dt = clock.getDelta();
+  if (mixer && playing && !manual) { mixer.update(dt * parseFloat($('speed').value)); dirty = true; }
+  if (action && !manual) {
+    const t = action.time % duration;
+    if (!scrubbing) $('scrub').value = Math.round(t / duration * 1000);
+    const tl = REPORT.timeline || []; let cur = tl[0];
+    for (const p of tl) if (p.t <= t + 1e-3) cur = p;
+    const pose = REPORT.poses.find(p => p.id === cur?.id);
+    $('poseName').textContent = pose ? `${pose.label} · skor ${Math.round(pose.score)}` : '';
+    document.querySelectorAll('.poses tr').forEach(tr => tr.classList.toggle('active', tr.dataset.id === cur?.id));
+  } else if (manual) $('poseName').textContent = '🦴 Mode gerak manual';
+  if (model && mode === 'depth' && dirty && performance.now() - lastDepth > 50) {
+    model.updateMatrixWorld(true); computeDepth(); dirty = false; lastDepth = performance.now();
+  }
+  orbit.update(); renderer.render(scene, camera);
+}
+function setPlaying(p) { playing = p; $('playBtn').textContent = p ? '⏸' : '▶'; }
+$('playBtn').onclick = () => setPlaying(!playing);
+function setTime(t) { if (!action) return; action.time = t; mixer.update(0); dirty = true; }
+$('scrub').oninput = e => { scrubbing = true; setPlaying(false); setTime(e.target.value / 1000 * duration); };
+$('scrub').onchange = () => scrubbing = false;
+function seekPose(id) {
+  if (manual) { loadAnimPose(id); return; }
+  if (mode === 'cage') { mode = 'texture'; applyView(); }
+  const tl = (REPORT.timeline || []).find(p => p.id === id);
+  if (tl) { setPlaying(false); setTime(tl.t + 0.15); }
+}
+window.addEventListener('resize', () => {
+  if (!renderer) return; const el = $('viewer');
+  renderer.setSize(el.clientWidth, el.clientHeight); camera.aspect = el.clientWidth / el.clientHeight; camera.updateProjectionMatrix();
+});
+$('backBtn').onclick = e => { e.preventDefault(); location.hash = ''; };
+loadIndex();
+</script>
+</body>
+</html>
