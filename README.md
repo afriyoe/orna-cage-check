@@ -7,16 +7,45 @@ Upload FBX → GitHub Actions menilai pakai Blender (headless) → hasil + viewe
 
 | Kategori | Bobot | Isi cek |
 |---|---|---|
-| Struktur file | 15% | mesh / armature / InnerCage / OuterCage ada, nama cage, 15 bone R15, bone `_end`, 19 attachment `_Att`, jumlah segitiga (maks 4000), transform di-apply, UV, jumlah material |
-| Caging | 30% | jumlah vertex & topologi cage = template, UV cage tidak diubah, InnerCage dekat template, OuterCage tidak masuk ke InnerCage, mesh baju di antara kedua cage, lubang cage baru, face cage rusak |
-| Rigging / skin weight | 25% | vertex tanpa weight, maks 4 bone per vertex, normalisasi, weight ke Root/HumanoidRootNode/`_end`, weight sesuai bagian badan, kehalusan weight di sendi |
-| Tes gerak | 30% | 22 pose (jalan, lari, jongkok, duduk, tendang, buka kaki, putar badan, goyang pinggul, bungkuk, kepala, tangan ke atas, peluk, lompat…): badan tembus keluar baju, baju masuk ke badan, baju ketarik/kempes, tarikan maksimum, face kolaps |
+| Struktur file | 10% | mesh / armature / InnerCage / OuterCage ada, nama cage, 15 bone R15, bone `_end`, 19 attachment `_Att`, jumlah segitiga (maks 4000), transform di-apply, UV, jumlah material |
+| Caging | 25% | jumlah vertex & topologi cage = template, UV cage tidak diubah, InnerCage dekat template, OuterCage tidak masuk ke InnerCage, mesh baju di antara kedua cage, lubang cage baru, face cage rusak |
+| Rigging / skin weight | 20% | vertex tanpa weight, maks 4 bone per vertex, normalisasi, weight ke Root/HumanoidRootNode/`_end`, weight sesuai bagian badan, kehalusan weight di sendi |
+| Tes gerak | 20% | 22 pose (jalan, lari, jongkok, duduk, tendang, buka kaki, putar badan, goyang pinggul, bungkuk, kepala, tangan ke atas, peluk, lompat…): badan tembus keluar baju, baju masuk ke badan, baju ketarik/kempes, tarikan maksimum, face kolaps |
+
+| Multi-badan | 25% | skor tiap badan: tembus saat diam & saat bergerak, baju masuk badan, ketarik |
 
 Kegagalan yang pasti ditolak Roblox (vertex/topologi/UV cage beda, > 4000 segitiga) membuat skor maksimal 49.
 
 **Badan uji** = InnerCage template Roblox (bentuk badan standar layered clothing) yang di-rig otomatis ke armature baju.
 `RthroMannequin` hanya dipakai untuk memberi label bagian badan, karena bentuknya tidak pas dengan cage template.
 Hasilnya indikasi, bukan simulasi persis WrapLayer Roblox. Cek akhir tetap di Roblox Studio.
+
+## Tes di banyak badan Roblox
+
+Selain badan uji (cage template), tiap baju otomatis dipasang ke 7 badan resmi Roblox (file referensi Creator Hub), lalu digerakkan dengan 13 pose:
+
+| Grup | Badan | Catatan |
+|---|---|---|
+| Default Studio | Blocky | badan default Roblox Studio |
+| Default Studio | Rthro Normal | bentuknya hampir sama dengan Anime Female & Semi Realistic Female |
+| Default Studio | Mannequin AA | mannequin resmi Roblox |
+| Badan referensi | Pria (Semi Realistic/Anime) | Anime Male bentuknya sama |
+| Badan referensi | Wanita kompak (Round/Square) | Square Female bentuknya sama |
+| Badan referensi | Square Male | |
+| Badan referensi | Robuta (anime chibi) | |
+
+Badan yang bentuknya kembar sengaja tidak dites dua kali (sudah dicek: selisih cage < 0,2 stud).
+
+Cara memasangnya meniru WrapLayer Roblox: InnerCage baju dipasangkan ke OuterCage badan lewat UV cage,
+mesh baju mengikuti cage (Surface Deform), lalu di-skin ke rig badan itu. Skornya masuk kategori **Multi-badan** (bobot 25%).
+Di viewer, pilih badan lewat tombol di atas model; semua mode (kedalaman tembus, X-ray, weight, gerak manual) ikut jalan di badan itu.
+
+Tambah badan lain (misalnya badan dari marketplace), asal punya rig R15 dan 15 cage `*_OuterCage`:
+```bash
+python analyzer/prep_body.py path/ke/Badan.fbx id_badan "Nama Badan" "Marketplace"
+```
+Ini membuat `bodies/prepared/id_badan.blend` dan menambah entri di `bodies/bodies.json`. Commit keduanya,
+lalu jalankan workflow dengan "Nilai ulang semua baju".
 
 ## Viewer 3D di dashboard
 
@@ -75,8 +104,11 @@ cd site && python -m http.server 8000 # buka http://localhost:8000
 ```
 analyzer/analyze.py   mesin penilaian (Blender bpy)
 analyzer/poses.py     daftar 22 pose tes gerak (bisa ditambah/diubah)
+analyzer/multibody.py tes baju di banyak badan (wrap lewat cage)
+analyzer/prep_body.py siapkan badan baru
+analyzer/vault.py     PIN & enkripsi data dashboard
 templates/            Clothing_Cage_Template.fbx & Rig_and_Attachments_Template.fbx (Roblox)
-bodies/               RthroMannequin.fbx (label bagian badan)
+bodies/               RthroMannequin.fbx (label bagian badan), prepared/*.blend + bodies.json (badan tes)
 input/                taruh FBX baju di sini
 site/                 dashboard (GitHub Pages); site/data = hasil penilaian
 ```

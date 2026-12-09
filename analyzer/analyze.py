@@ -712,9 +712,37 @@ def analyzer_version():
     import hashlib
     h = hashlib.sha1()
     d = os.path.dirname(os.path.abspath(__file__))
-    for n in ("analyze.py", "poses.py"):
-        h.update(open(os.path.join(d, n), "rb").read())
+    for n in ("analyze.py", "poses.py", "multibody.py", os.path.join("..", "bodies", "bodies.json")):
+        p = os.path.join(d, n)
+        if os.path.isfile(p):
+            h.update(open(p, "rb").read())
     return h.hexdigest()[:12]
+
+
+def add_body_category(rep):
+    bodies = [b for b in rep.get("bodies", []) if b.get("poses")]
+    if not bodies or "categories" not in rep or "cage" not in rep["categories"]:
+        return rep
+    checks = []
+    for b in rep["bodies"]:
+        if b.get("error"):
+            checks.append(bool_check(f"body_{b['id']}", b["label"], False, 1, "Gagal dites di badan ini: " + b["error"]))
+            continue
+        c = check(f"body_{b['id']}", b["label"], 100 - b["score"], 15, 50, "", 1,
+                  f"Terparah di pose {b['worst']}. Pilih badan ini di viewer lalu pakai mode Kedalaman tembus / X-ray.",
+                  fmt=f"{b['score']} ({b['grade']}) · diam tembus {b['rest_poke_pct']}% · terparah: {b['worst']}")
+        checks.append(c)
+    avg = float(np.mean([b["score"] for b in bodies]))
+    worst = min(bodies, key=lambda b: b["score"])
+    rep["categories"]["badan"] = {"label": f"Tes di {len(rep['bodies'])} badan Roblox", "score": cat_score(checks), "checks": checks}
+    weights = {"struktur": 0.1, "cage": 0.25, "rig": 0.2, "gerak": 0.2, "badan": 0.25}
+    total = round(sum(rep["categories"][k]["score"] * w for k, w in weights.items()), 1)
+    if rep.get("fatal"):
+        total = min(total, 49.0)
+    rep["score"], rep["grade"] = total, grade(total)
+    rep["stats"]["bodies_avg"] = round(avg, 1)
+    rep["stats"]["bodies_worst"] = f"{worst['label']} ({worst['score']})"
+    return rep
 
 
 def summary_of(r, item_id):
@@ -735,6 +763,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "site", "data"))
     ap.add_argument("--template", default=os.path.join(ROOT, "templates", "Clothing_Cage_Template.fbx"))
     ap.add_argument("--body", default=os.path.join(ROOT, "bodies", "RthroMannequin.fbx"))
+    ap.add_argument("--no-bodies", action="store_true", help="lewati tes multi-badan")
     a = ap.parse_args()
     import shutil
     import tempfile
@@ -788,6 +817,11 @@ def main():
                        "analyzed_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "error": str(e),
                        "stats": {"tris": 0, "verts": 0, "bones": 0}, "poses": [], "fatal": ["Gagal dianalisis: " + str(e)],
                        "categories": {k: {"label": k, "score": 0, "checks": []} for k in ("struktur", "cage", "rig", "gerak")}}
+            if not a.no_bodies and "error" not in rep:
+                import multibody
+                print("   tes multi-badan…", flush=True)
+                rep["bodies"] = multibody.run_all(f, work, name, template)
+                add_body_category(rep)
             iid = item_id_of(name, locked)
             rep["id"] = iid
             rep["sha1"] = file_hash(f)
@@ -799,9 +833,10 @@ def main():
                 os.makedirs(d)
                 blobs = {"report.enc": json.dumps(rep, ensure_ascii=False).encode(),
                          "summary.enc": json.dumps(summary_of(rep, iid), ensure_ascii=False).encode()}
-                glb = os.path.join(work, name, "model.glb")
-                if os.path.isfile(glb):
-                    blobs["model.enc"] = open(glb, "rb").read()
+                wd = os.path.join(work, name)
+                for fn in (os.listdir(wd) if os.path.isdir(wd) else []):
+                    if fn.endswith(".glb"):
+                        blobs[fn[:-4] + ".enc"] = open(os.path.join(wd, fn), "rb").read()
                 for fn, data in blobs.items():
                     with open(os.path.join(d, fn), "wb") as fh:
                         fh.write(encrypt(data, pub))

@@ -106,6 +106,11 @@ code{background:var(--panel2);padding:1px 6px;border-radius:6px;font-family:"Jet
 #pin input:focus{outline:2px solid var(--accent)}
 #pin .err{color:var(--fail);font-size:13px;min-height:18px}
 #pin button{width:100%;justify-content:center;padding:11px}
+/* body chips */
+.bodies{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bchip{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:5px 10px;border-radius:999px;cursor:pointer;font:500 12px Inter}
+.bchip:hover{border-color:var(--accent)}.bchip.on{background:#2d2148;border-color:var(--accent)}
+.bgroup{font-size:11px;color:var(--mute);margin:0 2px 0 8px;text-transform:uppercase;letter-spacing:.6px}
 @media (max-width:1100px){.layout{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr)}#viewer{height:460px}.rigwrap{grid-template-columns:1fr}}
 </style>
 <script type="importmap">
@@ -157,6 +162,10 @@ code{background:var(--panel2);padding:1px 6px;border-radius:6px;font-family:"Jet
     <div class="layout">
       <div>
         <div class="panel">
+          <div id="bodyBar" style="display:none;margin-bottom:12px">
+            <div class="bodies" id="bodyChips"></div>
+            <div class="hint" id="bodyNote" style="margin-top:6px"></div>
+          </div>
           <div class="modes" id="modes">
             <button class="btn sm on" data-mode="texture">🎨 Tekstur</button>
             <button class="btn sm" data-mode="depth">🔴 Kedalaman tembus</button>
@@ -230,8 +239,8 @@ import { MeshBVH } from 'three-mesh-bvh';
 
 const $ = id => document.getElementById(id);
 const COLORS = { pass: '#3ecf8e', warn: '#f5b84a', fail: '#ff5d6c' };
-const CAT_ORDER = ['struktur', 'cage', 'rig', 'gerak'];
-const CAT_SHORT = { struktur: 'Struktur', cage: 'Cage', rig: 'Rig', gerak: 'Gerak' };
+let CAT_ORDER = ['struktur', 'cage', 'rig', 'gerak', 'badan'];
+const CAT_SHORT = { struktur: 'Struktur', cage: 'Cage', rig: 'Rig', gerak: 'Gerak', badan: 'Multi-badan' };
 const scoreColor = s => s >= 85 ? COLORS.pass : s >= 60 ? COLORS.warn : COLORS.fail;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const BONES = [
@@ -311,7 +320,7 @@ function renderList() {
     <div class="card" data-n="${esc(it.id)}">
       <div class="top"><h3>${esc(it.name)}</h3><span class="grade g${it.grade}">${it.grade}</span></div>
       <div class="score-big">${it.score}<small> / 100</small></div>
-      <div class="bars">${CAT_ORDER.map(k => `<div class="bar"><span>${CAT_SHORT[k]}</span><div class="track"><div class="fill" style="width:${it.categories[k] ?? 0}%;background:${scoreColor(it.categories[k] ?? 0)}"></div></div><span>${Math.round(it.categories[k] ?? 0)}</span></div>`).join('')}</div>
+      <div class="bars">${CAT_ORDER.filter(k => k in it.categories).map(k => `<div class="bar"><span>${CAT_SHORT[k]}</span><div class="track"><div class="fill" style="width:${it.categories[k] ?? 0}%;background:${scoreColor(it.categories[k] ?? 0)}"></div></div><span>${Math.round(it.categories[k] ?? 0)}</span></div>`).join('')}</div>
       ${(it.fatal || []).length ? `<div class="fatal">⚠ Akan ditolak Roblox: ${it.fatal.map(esc).join(', ')}</div>` : ''}
       <div class="muted" style="font-size:12px;margin-top:8px">${it.tris} tris · ${new Date(it.analyzed_at).toLocaleString('id-ID')}</div>
     </div>`).join('');
@@ -326,7 +335,28 @@ function route() {
 }
 
 // ================================================================ detail
-let REPORT = null, activeTab = 'struktur';
+let REPORT = null, activeTab = 'struktur', CUR_BODY = 'template', LAST_R = null;
+const curBody = () => CUR_BODY === 'template' ? null : (REPORT.bodies || []).find(b => b.id === CUR_BODY);
+const curPoses = () => curBody()?.poses || REPORT.poses || [];
+const curTimeline = () => curBody()?.timeline || REPORT.timeline || [];
+function renderBodies() {
+  const bs = (REPORT.bodies || []).filter(b => b.poses && b.poses.length);
+  if (!bs.length) { $('bodyBar').style.display = 'none'; return; }
+  $('bodyBar').style.display = '';
+  const chip = (id, label, score, extra = '') => `<button class="bchip ${CUR_BODY === id ? 'on' : ''}" data-b="${id}">${esc(label)}${score != null ? ` <b style="color:${scoreColor(score)}">${Math.round(score)}</b>` : ''}${extra}</button>`;
+  const groups = {};
+  bs.forEach(b => (groups[b.group || 'Lainnya'] = groups[b.group || 'Lainnya'] || []).push(b));
+  $('bodyChips').innerHTML = chip('template', 'Badan uji (cage template)', REPORT.categories.gerak?.score, '') +
+    Object.entries(groups).map(([g, list]) => `<span class="bgroup">${esc(g)}</span>` + list.map(b => chip(b.id, b.label, b.score)).join('')).join('');
+  const avg = REPORT.stats.bodies_avg, w = REPORT.stats.bodies_worst;
+  const cb = curBody();
+  $('bodyNote').innerHTML = cb ? `Baju dipasang ke <b>${esc(cb.label)}</b> lewat cage (seperti Roblox), lalu digerakkan dengan rig badan itu. Diam: tembus ${cb.rest_poke_pct}% · terparah di pose <b>${esc(cb.worst)}</b>.`
+    : `Rata-rata di ${bs.length} badan: <b>${avg}</b> · paling bermasalah: <b>${esc(w || '-')}</b>. Klik badan untuk melihat baju terpasang & bergerak di badan itu.`;
+  $('bodyChips').querySelectorAll('.bchip').forEach(x => x.onclick = () => {
+    if (CUR_BODY === x.dataset.b) return;
+    CUR_BODY = x.dataset.b; renderBodies(); renderPoses(); startViewer(REPORT);
+  });
+}
 async function openDetail(name) {
   $('list').style.display = 'none'; $('detail').style.display = 'block'; $('backBtn').style.display = '';
   CUR_ID = name;
@@ -335,24 +365,26 @@ async function openDetail(name) {
       : await (await fetch(`data/${encodeURIComponent(name)}/report.json?` + Date.now())).json();
   } catch { location.hash = ''; return; }
   const r = REPORT;
+  CUR_BODY = 'template';
+  const cats = CAT_ORDER.filter(k => r.categories[k]);
   $('dGrade').className = 'grade g' + r.grade; $('dGrade').textContent = r.grade;
   $('dName').textContent = r.name;
   $('dMeta').textContent = `${r.stats.tris} tris · ${r.stats.verts} vertex · ${r.stats.bones} bone · ${new Date(r.analyzed_at).toLocaleString('id-ID')}`;
   const C = 2 * Math.PI * 46, col = scoreColor(r.score);
-  const bad = CAT_ORDER.flatMap(k => r.categories[k].checks.filter(c => c.status === 'fail'));
+  const bad = cats.flatMap(k => r.categories[k].checks.filter(c => c.status === 'fail'));
   $('ring').innerHTML = `<svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" stroke="#262a35" stroke-width="12" fill="none"/>
     <circle cx="60" cy="60" r="46" stroke="${col}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C * r.score / 100} ${C}" transform="rotate(-90 60 60)"/>
     <text x="60" y="68" text-anchor="middle" fill="#e8eaf0" font-family="Space Grotesk" font-weight="700" font-size="28">${Math.round(r.score)}</text></svg>
     <div><div style="font:700 18px 'Space Grotesk'">Skor kerapihan ${r.score}</div>
     <div class="muted">${bad.length ? `${bad.length} masalah utama, mis.: ${bad.slice(0, 2).map(c => esc(c.label.toLowerCase())).join('; ')}.` : 'Rapi — tidak ada masalah besar.'}</div>
     ${(r.fatal || []).length ? `<div class="fatal">⚠ Akan ditolak Roblox: ${r.fatal.map(esc).join(', ')}</div>` : ''}</div>`;
-  $('cats').innerHTML = CAT_ORDER.map(k => `<div class="cat"><div class="n">${esc(r.categories[k].label)}</div><div class="s" style="color:${scoreColor(r.categories[k].score)}">${r.categories[k].score}</div></div>`).join('');
-  activeTab = CAT_ORDER.find(k => r.categories[k].checks.some(c => c.status !== 'pass')) || 'struktur';
-  renderTabs(); renderPoses(); startViewer(r);
+  $('cats').innerHTML = cats.map(k => `<div class="cat"><div class="n">${esc(r.categories[k].label)}</div><div class="s" style="color:${scoreColor(r.categories[k].score)}">${r.categories[k].score}</div></div>`).join('');
+  activeTab = cats.find(k => r.categories[k].checks.some(c => c.status !== 'pass')) || 'struktur';
+  renderBodies(); renderTabs(); renderPoses(); startViewer(r);
 }
 function renderTabs() {
   const r = REPORT;
-  $('tabs').innerHTML = CAT_ORDER.map(k => {
+  $('tabs').innerHTML = CAT_ORDER.filter(k => r.categories[k]).map(k => {
     const n = r.categories[k].checks.filter(c => c.status !== 'pass').length;
     return `<span class="tab ${k === activeTab ? 'on' : ''}" data-k="${k}">${esc(r.categories[k].label)}${n ? ` <span class="chip ${r.categories[k].checks.some(c => c.status === 'fail') ? 'fail' : 'warn'}">${n}</span>` : ''}</span>`;
   }).join('');
@@ -364,7 +396,7 @@ function renderTabs() {
 }
 function renderPoses() {
   const bar = (v, max) => `<span class="minibar"><span style="display:block;height:100%;width:${Math.min(100, v / max * 100)}%;background:${v / max > .6 ? COLORS.fail : v / max > .25 ? COLORS.warn : COLORS.pass}"></span></span>`;
-  $('poseRows').innerHTML = REPORT.poses.map(p => `<tr data-id="${p.id}">
+  $('poseRows').innerHTML = curPoses().map(p => `<tr data-id="${p.id}">
     <td>${esc(p.label)}</td><td style="color:${scoreColor(p.score)};font-weight:600">${Math.round(p.score)}</td>
     <td>${bar(p.poke_pct, 20)} <span class="mono">${p.poke_pct}%</span></td>
     <td class="mono">${p.sunk_pct}%</td><td class="mono">${p.stretch_pct}%</td><td class="mono">${p.max_stretch}×</td></tr>`).join('');
@@ -383,11 +415,13 @@ function stopViewer() { if (raf) cancelAnimationFrame(raf); raf = null; }
 
 function startViewer(r) {
   stopViewer();
-  F = r.stats.studs_factor || 100;
+  F = (curBody() && curBody().studs_factor) || r.stats.studs_factor || 100;
   const el = $('viewer');
   el.querySelectorAll('canvas').forEach(c => c.remove());
   $('vLoading').style.display = 'grid';
-  manual = false; mode = 'texture'; xray = false; manualVals = {}; sel = 'LowerTorso';
+  if (r !== LAST_R) { mode = 'texture'; xray = false; sel = 'LowerTorso'; LAST_R = r; }
+  else if (mode === 'cage') mode = 'texture';
+  manual = false; manualVals = {};
   syncButtons(); $('rigPanel').style.display = 'none';
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -408,9 +442,10 @@ function startViewer(r) {
   clock = new THREE.Clock();
   const loader = new GLTFLoader(), base = `data/${encodeURIComponent(CUR_ID)}/`;
   const fail = e => { $('vLoading').textContent = 'Gagal memuat model: ' + (e?.message || e); };
-  if (LOCKED) { decBuf(base + 'model.enc').then(buf => loader.parse(buf, '', g => onLoaded(g), fail)).catch(fail); }
-  else loader.load(base + 'model.glb', g => onLoaded(g), undefined, () =>   // cadangan: glTF JSON (untuk host yang tidak melayani .glb)
-    fetch(base + 'model.json').then(x => { if (!x.ok) throw new Error(x.status); return x.text(); })
+  const mfile = CUR_BODY === 'template' ? 'model' : 'model_' + CUR_BODY;
+  if (LOCKED) { decBuf(base + mfile + '.enc').then(buf => loader.parse(buf, '', g => onLoaded(g), fail)).catch(fail); }
+  else loader.load(base + mfile + '.glb', g => onLoaded(g), undefined, () =>   // cadangan: glTF JSON (untuk host yang tidak melayani .glb)
+    fetch(base + mfile + '.json').then(x => { if (!x.ok) throw new Error(x.status); return x.text(); })
       .then(t => loader.parse(t, base, g => onLoaded(g), fail)).catch(fail));
   loop();
 }
@@ -740,6 +775,7 @@ function syncButtons() {
   $('timelineBar').style.opacity = manual ? .35 : 1; $('timelineBar').style.pointerEvents = manual ? 'none' : '';
 }
 document.querySelectorAll('#modes [data-mode]').forEach(b => b.onclick = () => {
+  if (b.dataset.mode === 'cage' && CUR_BODY !== 'template') { info('<b>Cek cage</b> hanya di <b>Badan uji (cage template)</b>, karena di badan lain baju sudah dipasang lewat cage.'); return; }
   mode = b.dataset.mode;
   if (mode === 'weight' && sel !== '__dominant' && !BONE_LABEL[sel]) sel = 'LowerTorso';
   if (mode === 'weight' && !manual) openRig(true);
@@ -779,9 +815,9 @@ function slidersFor(name) {
 }
 function buildRigPanel() {
   renderBoneList();
-  const tl = (REPORT.timeline || []).filter(t => t.id !== 'rest');
+  const tl = curTimeline().filter(t => t.id !== 'rest');
   $('quickPoses').innerHTML = ['idle', 'squat', 'sit', 'kick', 'split', 'arms_up', 'hug', 'twist_l', 'hip_l', 'run_a'].filter(id => tl.find(t => t.id === id))
-    .map(id => `<button class="btn sm" data-p="${id}">${esc(REPORT.poses.find(p => p.id === id)?.label || id)}</button>`).join('');
+    .map(id => `<button class="btn sm" data-p="${id}">${esc(curPoses().find(p => p.id === id)?.label || id)}</button>`).join('');
   $('quickPoses').querySelectorAll('button').forEach(b => b.onclick = () => loadAnimPose(b.dataset.p));
 }
 function renderBoneList() {
@@ -834,7 +870,7 @@ function resetAll(rerender = true) {
 $('resetAll').onclick = () => resetAll();
 $('resetBone').onclick = () => { if (!rest[sel]) return; delete manualVals[sel]; boneMap[sel].quaternion.copy(rest[sel].q); boneMap[sel].position.copy(rest[sel].p); dirty = true; selectBone(sel); };
 function loadAnimPose(id) { // ambil pose dari animasi tes sebagai titik awal
-  const tl = (REPORT.timeline || []).find(t => t.id === id); if (!tl || !action) return;
+  const tl = curTimeline().find(t => t.id === id); if (!tl || !action) return;
   action.play(); action.time = tl.t + 0.15; mixer.update(0); action.stop();
   // action.stop() mengembalikan ke rest; jadi salin dulu
   action.play(); action.time = tl.t + 0.15; mixer.update(0);
@@ -873,9 +909,9 @@ function loop() {
   if (action && !manual) {
     const t = action.time % duration;
     if (!scrubbing) $('scrub').value = Math.round(t / duration * 1000);
-    const tl = REPORT.timeline || []; let cur = tl[0];
+    const tl = curTimeline(); let cur = tl[0];
     for (const p of tl) if (p.t <= t + 1e-3) cur = p;
-    const pose = REPORT.poses.find(p => p.id === cur?.id);
+    const pose = curPoses().find(p => p.id === cur?.id);
     $('poseName').textContent = pose ? `${pose.label} · skor ${Math.round(pose.score)}` : '';
     document.querySelectorAll('.poses tr').forEach(tr => tr.classList.toggle('active', tr.dataset.id === cur?.id));
   } else if (manual) $('poseName').textContent = '🦴 Mode gerak manual';
@@ -892,7 +928,7 @@ $('scrub').onchange = () => scrubbing = false;
 function seekPose(id) {
   if (manual) { loadAnimPose(id); return; }
   if (mode === 'cage') { mode = 'texture'; applyView(); }
-  const tl = (REPORT.timeline || []).find(p => p.id === id);
+  const tl = curTimeline().find(p => p.id === id);
   if (tl) { setPlaying(false); setTime(tl.t + 0.15); }
 }
 window.addEventListener('resize', () => {

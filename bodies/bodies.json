@@ -1,0 +1,9 @@
+[
+ {"id": "blocky", "label": "Blocky", "group": "Default Studio", "file": "prepared/blocky.blend", "source": "BlockyCharacter.fbx", "note": "Badan default Roblox Studio"},
+ {"id": "rthro", "label": "Rthro Normal", "group": "Default Studio", "file": "prepared/rthro.blend", "source": "Roxie.fbx", "note": "Bentuknya hampir sama dengan Anime Female & Semi Realistic Female"},
+ {"id": "mannequin", "label": "Mannequin AA", "group": "Default Studio", "file": "prepared/mannequin.blend", "source": "Mannequin.fbx", "note": "Mannequin resmi Roblox (proporsi AA)"},
+ {"id": "semireal_m", "label": "Pria (Semi Realistic/Anime)", "group": "Badan referensi Roblox", "file": "prepared/semireal_m.blend", "source": "SemiRealisticMale.fbx", "note": "Bentuk sama dengan Anime Male"},
+ {"id": "round_f", "label": "Wanita kompak (Round/Square)", "group": "Badan referensi Roblox", "file": "prepared/round_f.blend", "source": "RoundFemale.fbx", "note": "Bentuk sama dengan Square Female"},
+ {"id": "square_m", "label": "Square Male", "group": "Badan referensi Roblox", "file": "prepared/square_m.blend", "source": "SquareMale.fbx"},
+ {"id": "robuta", "label": "Robuta (anime chibi)", "group": "Badan referensi Roblox", "file": "prepared/robuta.blend", "source": "Robuta.fbx"}
+]
