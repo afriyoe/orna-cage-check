@@ -22,25 +22,25 @@ Hasilnya indikasi, bukan simulasi persis WrapLayer Roblox. Cek akhir tetap di Ro
 
 ## Tes di banyak badan Roblox
 
-Selain badan uji (cage template), tiap baju otomatis dipasang ke 7 badan resmi Roblox (file referensi Creator Hub), lalu digerakkan dengan 13 pose:
+Selain badan uji (cage template), tiap baju otomatis dipasang ke 9 badan resmi Roblox (file referensi Creator Hub), lalu digerakkan dengan 13 pose:
 
 | Grup | Badan | Catatan |
 |---|---|---|
 | Default Studio | Blocky | badan default Roblox Studio |
-| Default Studio | Rthro Normal | bentuknya hampir sama dengan Anime Female & Semi Realistic Female |
 | Default Studio | Mannequin AA | mannequin resmi Roblox |
+| Patung Studio | Patung Classic, Patung Rthro, Patung Rthro Slender | mannequin statis; rig R15 dibuat otomatis (sendi = titik temu antar bagian badan), tiap bagian bergerak kaku seperti R15 |
 | Badan referensi | Pria (Semi Realistic/Anime) | Anime Male bentuknya sama |
 | Badan referensi | Wanita kompak (Round/Square) | Square Female bentuknya sama |
-| Badan referensi | Square Male | |
-| Badan referensi | Robuta (anime chibi) | |
+| Badan referensi | Square Male, Robuta (anime chibi) | |
 
+Patung Rthro Slender bentuknya hampir sama dengan Roxie, Anime Female, dan Semi Realistic Female.
 Badan yang bentuknya kembar sengaja tidak dites dua kali (sudah dicek: selisih cage < 0,2 stud).
 
 Cara memasangnya meniru WrapLayer Roblox: InnerCage baju dipasangkan ke OuterCage badan lewat UV cage,
 mesh baju mengikuti cage (Surface Deform), lalu di-skin ke rig badan itu. Skornya masuk kategori **Multi-badan** (bobot 25%).
 Di viewer, pilih badan lewat tombol di atas model; semua mode (kedalaman tembus, X-ray, weight, gerak manual) ikut jalan di badan itu.
 
-Tambah badan lain (misalnya badan dari marketplace), asal punya rig R15 dan 15 cage `*_OuterCage`:
+Tambah badan lain (misalnya badan dari marketplace), asal punya 15 cage `*_OuterCage` dan rig R15 — atau, kalau berupa patung statis, 15 bagian `*_Geo` (rig dibuat otomatis):
 ```bash
 python analyzer/prep_body.py path/ke/Badan.fbx id_badan "Nama Badan" "Marketplace"
 ```

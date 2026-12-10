@@ -1,6 +1,8 @@
 [
  {"id": "blocky", "label": "Blocky", "group": "Default Studio", "file": "prepared/blocky.blend", "source": "BlockyCharacter.fbx", "note": "Badan default Roblox Studio"},
- {"id": "rthro", "label": "Rthro Normal", "group": "Default Studio", "file": "prepared/rthro.blend", "source": "Roxie.fbx", "note": "Bentuknya hampir sama dengan Anime Female & Semi Realistic Female"},
+ {"id": "classic_statue", "label": "Patung Classic", "group": "Patung Studio", "file": "prepared/classic_statue.blend", "source": "ClassicMannequin_With-Cages.fbx", "note": "Mannequin statis, rig R15 dibuat otomatis"},
+ {"id": "rthro_statue", "label": "Patung Rthro", "group": "Patung Studio", "file": "prepared/rthro_statue.blend", "source": "RthroMannequin_With-Cages.fbx", "note": "Mannequin statis, rig R15 dibuat otomatis"},
+ {"id": "slender_statue", "label": "Patung Rthro Slender", "group": "Patung Studio", "file": "prepared/slender_statue.blend", "source": "RthroSlenderMannequin_With-Cages.fbx", "note": "Bentuknya hampir sama dengan Roxie, Anime Female & Semi Realistic Female"},
  {"id": "mannequin", "label": "Mannequin AA", "group": "Default Studio", "file": "prepared/mannequin.blend", "source": "Mannequin.fbx", "note": "Mannequin resmi Roblox (proporsi AA)"},
  {"id": "semireal_m", "label": "Pria (Semi Realistic/Anime)", "group": "Badan referensi Roblox", "file": "prepared/semireal_m.blend", "source": "SemiRealisticMale.fbx", "note": "Bentuk sama dengan Anime Male"},
  {"id": "round_f", "label": "Wanita kompak (Round/Square)", "group": "Badan referensi Roblox", "file": "prepared/round_f.blend", "source": "RoundFemale.fbx", "note": "Bentuk sama dengan Square Female"},
