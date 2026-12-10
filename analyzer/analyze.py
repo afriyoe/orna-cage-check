@@ -849,9 +849,11 @@ def main():
         if locked:
             shutil.rmtree(work, ignore_errors=True)
 
-    with open(cache_path, "w") as fh:
-        json.dump({"locked": locked, "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                   "items": cache}, fh, indent=1)
+    old = json.load(open(cache_path)) if os.path.isfile(cache_path) else {}
+    if old.get("items") != cache or old.get("locked") != locked:  # tulis hanya bila berubah (hindari commit kosong)
+        with open(cache_path, "w") as fh:
+            json.dump({"locked": locked, "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                       "items": cache}, fh, indent=1)
     if not locked:
         build_index(a.out)
     else:
